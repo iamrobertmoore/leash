@@ -17,6 +17,8 @@ input:focus{outline:none;border-color:var(--accent)}
 .full{grid-column:1/-1}.radio{display:flex;gap:18px;margin-top:8px;color:var(--ink);font-size:14px;flex-wrap:wrap}.radio label{font:14px Geist;text-transform:none;letter-spacing:0;color:var(--ink);display:flex;gap:8px;align-items:center}
 .row{display:grid;grid-template-columns:150px 1fr;gap:10px;font:12px 'Geist Mono';color:var(--muted);padding:7px 0;border-bottom:1px solid var(--line)}.row b{color:var(--ink);font-weight:400;overflow-wrap:anywhere}
 .actions{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}.dim{opacity:.45;pointer-events:none}
+.btn.sm{padding:6px 10px;font-size:11px;margin:0 4px}
+[hidden]{display:none!important}
 @media (max-width:640px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}.wrap h1{font-size:34px}}
 </style>
 </head><body><div class="fx haze"></div><div class="fx grain"></div>
@@ -44,7 +46,8 @@ input:focus{outline:none;border-color:var(--accent)}
  <div class="card dim" id="c3">
   <h3>3 · Set the leash</h3>
   <div class="grid">
-   <div class="full"><label for="agent">Agent address</label><input type="text" id="agent" placeholder="0x…" autocomplete="off" spellcheck="false"></div>
+   <div class="full"><label for="agent">Agent address</label><input type="text" id="agent" placeholder="0x…" autocomplete="off" spellcheck="false">
+    <p style="margin-top:8px;font-size:13px">No key yet? <button class="btn sm" id="pv" type="button">Let Privy hold the agent's key</button> A Privy server wallet becomes the agent. Its Privy policy only lets it call <b>pay()</b> on this account, on Monad, so nobody holds a key that could do anything else.</p></div>
    <div><label for="cap">Daily cap (dollars)</label><input type="number" id="cap" value="5" min="1" max="50" step="1"></div>
    <div><label for="days">Expires after (days)</label><input type="number" id="days" value="7" min="1" max="30" step="1"></div>
    <div class="full"><label for="sellers">Sellers it may pay (optional, comma separated; blank means any seller)</label><input type="text" id="sellers" placeholder="0x…, 0x…" autocomplete="off" spellcheck="false"></div>
@@ -62,6 +65,14 @@ input:focus{outline:none;border-color:var(--accent)}
   <div class="grid"><div class="full"><label for="to">Send it to (your wallet address)</label><input type="text" id="to" placeholder="0x…" autocomplete="off" spellcheck="false"></div></div>
   <div class="actions"><button class="btn" id="wd">Withdraw with my passkey</button></div>
   <div class="out" id="o5"></div>
+ </div>
+
+ <div class="card dim" id="c6" hidden>
+  <h3>4 · Your Privy agent, fenced twice</h3>
+  <p>Privy signs for the agent, but only what its policy allows: <b>pay()</b> on your Leash account, on Monad. Your leash then decides, inside the payment, whether that payment goes through. Try all three.</p>
+  <div class="row" style="margin-top:12px"><span>Privy wallet</span><b id="pvw">—</b></div>
+  <div class="actions"><button class="btn p" id="pv1">Pay $1 through Privy</button><button class="btn" id="pv2">Try to pay over the cap</button><button class="btn" id="pv3">Try to send its MON elsewhere</button></div>
+  <div class="out" id="o6"></div>
  </div>
 
  <div class="card dim" id="c4">

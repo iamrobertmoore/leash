@@ -4,6 +4,7 @@ import { createPublicClient, http, parseAbi, toHex, concat, keccak256, decodeFun
 import proofs from "../../docs/proofs.json";
 import reviews from "../../docs/reviews.json";
 import integrations from "../../docs/integrations.json";
+import privy from "../../docs/privy.json";
 
 const RPC = process.env.LEASH_RPC ?? "https://rpc.monad.xyz";
 const SITE = "https://leash-monad.vercel.app";
@@ -86,6 +87,25 @@ export async function verify(log: (s: string) => void = console.log): Promise<nu
     const acct = await pub.readContract({ address: HUB, abi: parseAbi(["function accountOf(address) view returns (address)"]), functionName: "accountOf", args: [i.agent as Address] });
     ok(`Leashed agent paid $${i.amountUsd} USDC to a third-party service inside its leash`, rc.status === "success" && acct.toLowerCase() === i.account.toLowerCase()
       && ev?.args.seller.toLowerCase() === i.payee.toLowerCase() && ev?.args.amount === 10000n && ev?.args.token.toLowerCase() === "0x754704bc059f8c67012fed69bc8a327a5aafb603", EXPLORER + i.payment);
+  });
+
+  log("\nAn agent whose key Privy holds (Privy policy: only pay() on its own account, on Monad)");
+  const replayReason = async (hash: Hex) => {
+    const [tx, rc] = await Promise.all([pub.getTransaction({ hash }), pub.getTransactionReceipt({ hash })]);
+    try { await pub.call({ to: tx.to!, data: tx.input, account: tx.from, blockNumber: rc.blockNumber - 1n }); return { tx, rc, reason: "did not revert" }; }
+    catch (e: any) { try { return { tx, rc, reason: decodeErrorResult({ abi: errors, data: e?.cause?.data ?? e?.cause?.cause?.data ?? e?.data }).errorName as string }; } catch { return { tx, rc, reason: "unknown" }; } }
+  };
+  await step("privy", async () => {
+    const acct = await pub.readContract({ address: HUB, abi: parseAbi(["function accountOf(address) view returns (address)"]), functionName: "accountOf", args: [privy.agent as Address] });
+    ok("The Privy wallet is a leashed agent of a passkey account", acct.toLowerCase() === privy.account.toLowerCase(), privy.agent);
+    const p = await pub.getTransaction({ hash: privy.paid.hash as Hex }), pr = await pub.getTransactionReceipt({ hash: privy.paid.hash as Hex });
+    ok(`Privy signed pay($${privy.paid.amountUsd}) and the leash let it through`, pr.status === "success" && p.from.toLowerCase() === privy.agent.toLowerCase()
+      && p.to?.toLowerCase() === privy.account.toLowerCase() && decodeFunctionData({ abi: payAbi, data: p.input }).functionName === "pay", EXPLORER + privy.paid.hash);
+    const o = await replayReason(privy.overCap.hash as Hex);
+    ok(`Privy signed pay($${privy.overCap.amountUsd}) over a $${privy.capUsd} cap and the leash refused it: ${o.reason}`, o.rc.status === "reverted" && o.reason === "OverCap"
+      && o.tx.from.toLowerCase() === privy.agent.toLowerCase(), EXPLORER + privy.overCap.hash);
+    const sent = await pub.getTransactionCount({ address: privy.agent as Address });
+    ok("Its other request (send its MON elsewhere) never reached the chain: the wallet has sent only those 2 pay() calls", sent === 2, `nonce ${sent}`);
   });
 
   log("\nPasskeys and identity");

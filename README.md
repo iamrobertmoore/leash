@@ -23,6 +23,7 @@ what it can still spend today, and whether this payment will go through. No API 
 | [Hijack my own agent](https://leash-monad.vercel.app) | Your passkey creates an account, leashes an agent at $5/day, and 20 drain attempts hit it. 15 or so are refused on-chain while the unleashed twin loses all $20. About 15 seconds |
 | `curl -i https://leash-monad.vercel.app/api/forecast` | A real paid API answers `402` until an agent pays inside its leash |
 | `npm i leash-monad viem` then `checkAgent(agent, me, "2.00")` | `OK`, `OVER_CAP`, `REVOKED`, `EXPIRED` or `UNKNOWN_AGENT`, straight from the chain |
+| [Leash your own agent](https://leash-monad.vercel.app/own.html), or press "Let Privy hold the agent's key" there | A Privy server wallet becomes the agent, under a Privy policy that only allows `pay()` on your account. Pay $1, try over the cap, try to send its MON away |
 | [Leash your own agent](https://leash-monad.vercel.app/own.html) with `npx leash-monad-mcp --new-key` | Any MCP agent (Claude Desktop, Cursor, …) gets `pay` and `fetch_paid` tools that can't spend past the daily cap your passkey set. Tested on mainnet: three paid API calls, the fourth refused |
 
 ## Proof on mainnet
@@ -56,6 +57,18 @@ leashed Claude Desktop agent, on a $1/day leash that allows only that seller, pa
 Kanmani then contributed back: [PR #2](https://github.com/iamrobertmoore/leash/pull/2), merged, adds an opt-in
 `sellerPolicy` to the SDK so an agent pays only sellers with a live bond on Monad (`checkSeller`, 13 tests, contracts
 untouched).
+
+**Or let Privy hold the agent's key, fenced twice.** On [/own.html](https://leash-monad.vercel.app/own.html) the agent
+can be a [Privy](https://privy.io) server wallet instead of a key you keep. Leash creates it with a Privy policy that
+lets it sign exactly one thing: `pay()` on its own Leash account, on Monad (deny by default). Privy refuses anything
+else before signing; the leash refuses anything over budget inside the payment. Nobody, including this server, holds a
+key that can do more ([`server/privy.ts`](server/privy.ts), recorded with [`scripts/privy-proof.ts`](scripts/privy-proof.ts)):
+
+| The Privy agent is asked to | Who says no | Result |
+|---|---|---|
+| Pay $1 to the paid API | Nobody | **Paid** [`0x07f8…f087`](https://monadvision.com/tx/0x07f8324648320dde2731a55bdfa98becbcc8d7ec100cf279961d434c5f06f087) |
+| Pay $4 against its $3 daily cap | Leash, on-chain | Refused: `OverCap` [`0x30cc…40c3`](https://monadvision.com/tx/0x30cc0ac27f13a506bc1c9009be5f98c5c7cf6585443c71ad03c9ac7a280240c3) |
+| Send its MON to another address | Privy's policy engine | "RPC request denied due to policy violation". Never signed, so nothing on-chain: the wallet has sent exactly two transactions |
 
 `npx leash-monad verify` re-reads all of these from the chain, replays each refused payment to recover the revert
 reason, and checks the rest of this README too. Reads only, no keys, about ten seconds.
@@ -98,6 +111,7 @@ Remove any one of these and either the mechanism disappears or a real attack ope
 - `sdk/`: `checkAgent`, `leashGate` (x402-style 402 until paid, one payment per response), `payWithLeash`, `fetchWithLeash`.
 - `mcp/`: `leash-monad-mcp`, the MCP server: `check_agent`, `my_budget`, `pay`, `fetch_paid`.
 - `indexer/`: the Envio HyperIndex indexer behind the track record and the live network view.
+- `server/privy.ts`: agent keys held by Privy server wallets, each with a policy that allows only `pay()` on its own account.
 - `app/` + `api/`: the live site and a relayer that pays gas so a judge needs nothing but a passkey.
 
 ## What makes Leash different

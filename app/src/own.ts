@@ -10,6 +10,11 @@ const link = (kind: "tx" | "address", h: string) => `<a href="${NET.explorer}/${
 $("net").textContent = NET.name.toUpperCase();
 
 let signer: Signer | null = null, account: Address | null = null, agent: Address | null = null;
+let privy: { walletId: string; address: Address } | null = null, capUsd = 0;
+const api = async (body: unknown) => {
+  const r = await fetch("/api/privy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`); return j;
+};
 const busy = async (b: HTMLButtonElement, out: HTMLElement, f: () => Promise<void>) => {
   b.disabled = true;
   try { await f(); } catch (e: any) { out.innerHTML = `<span class="e">${e?.message ?? e}</span>`; } finally { b.disabled = false; }
@@ -45,6 +50,15 @@ $("wd").onclick = () => busy($("wd") as HTMLButtonElement, $("o5"), async () => 
   await balances();
 });
 
+$("pv").onclick = () => busy($("pv") as HTMLButtonElement, $("o3"), async () => {
+  if (!account) throw new Error("Use your passkey first.");
+  $("o3").textContent = "Asking Privy for a server wallet with a pay()-only policy…";
+  const w = await api({ action: "create", account });
+  privy = { walletId: w.walletId, address: getAddress(w.address) };
+  ($("agent") as HTMLInputElement).value = privy.address;
+  $("o3").innerHTML = `Privy wallet ${link("address", privy.address)} made, policy <b>${w.policyId}</b> attached. Now sign the leash.`;
+});
+
 $("sign").onclick = () => busy($("sign") as HTMLButtonElement, $("o3"), async () => {
   const a = ($("agent") as HTMLInputElement).value.trim();
   if (!isAddress(a)) throw new Error("The agent address should look like 0x followed by 40 characters.");
@@ -55,13 +69,17 @@ $("sign").onclick = () => busy($("sign") as HTMLButtonElement, $("o3"), async ()
   const bad = raw.find((s) => !isAddress(s)); if (bad) throw new Error(`${bad} isn't an address.`);
   const usdc = (document.querySelector('input[name="tok"]:checked') as HTMLInputElement).value === "usdc";
   agent = getAddress(a);
+  if (privy && privy.address !== agent) privy = null;
+  capUsd = cap;
   $("o3").textContent = "Sign with your passkey…";
   const r = await leashOwn(signer!, account!, { agent, token: usdc ? USDC : NET.token, capUsd: cap, days, sellers: raw.map((s) => getAddress(s)) });
   $("o3").innerHTML = `Leashed in block ${Number(r.block).toLocaleString()} · ${link("tx", r.hash)} · $${cap}/day in ${usdc ? "USDC" : "tUSD"}, ${raw.length ? raw.length + " seller" + (raw.length > 1 ? "s" : "") : "any seller"}, ${days} days`;
   if (usdc) $("o3").innerHTML += `<br>Now send USDC on Monad to your account: <b>${account}</b>`;
   const g = await fundOwn(account!, agent).catch(() => null);
   $("o3").innerHTML += g ? `<br>Agent gas: ${g.gasMon.toFixed(2)} MON` : `<br>Couldn't top up gas right now; send the agent a little MON.`;
-  $("cfg").textContent = JSON.stringify({ mcpServers: { leash: { command: "npx", args: ["-y", "leash-monad-mcp"], env: { LEASH_AGENT_KEY: "0x… the key printed with this address" } } } }, null, 2);
+  if (privy) { $("pvw").innerHTML = link("address", privy.address); $("c6").hidden = false; $("c6").classList.remove("dim"); }
+  const cfgNote = privy ? "No config needed for this agent: Privy holds its key and signs through the buttons above. For an MCP agent with its own key, use:\n\n" : "";
+  $("cfg").textContent = cfgNote + JSON.stringify({ mcpServers: { leash: { command: "npx", args: ["-y", "leash-monad-mcp"], env: { LEASH_AGENT_KEY: "0x… the key printed with this address" } } } }, null, 2);
   $("c4").classList.remove("dim");
   live(raw[0] as Address | undefined);
 });
@@ -76,4 +94,25 @@ $("rev").onclick = () => busy($("rev") as HTMLButtonElement, $("o4"), async () =
   const r = await revokeOwn(signer!, account!, agent!);
   $("o4").innerHTML = `Revoked in block ${Number(r.block).toLocaleString()} · ${link("tx", r.hash)}. Every seller checking this agent now sees REVOKED.`;
   await live();
+});
+
+const paid = (r: any) => r.status === "success"
+  ? `Paid. Privy signed it, the leash allowed it · ${link("tx", r.hash)}`
+  : `Privy signed it, the leash refused it on-chain: <b class="red">${r.refused ?? "reverted"}</b> · ${link("tx", r.hash)}`;
+$("pv1").onclick = () => busy($("pv1") as HTMLButtonElement, $("o6"), async () => {
+  $("o6").textContent = "Privy is signing pay($1)…";
+  const r = await api({ action: "pay", walletId: privy!.walletId, amountUsd: 1 });
+  $("o6").innerHTML = paid(r); live();
+});
+$("pv2").onclick = () => busy($("pv2") as HTMLButtonElement, $("o6"), async () => {
+  $("o6").textContent = `Privy is signing pay($${capUsd + 1}), over your $${capUsd} cap…`;
+  const r = await api({ action: "pay", walletId: privy!.walletId, amountUsd: capUsd + 1 });
+  $("o6").innerHTML = paid(r);
+});
+$("pv3").onclick = () => busy($("pv3") as HTMLButtonElement, $("o6"), async () => {
+  $("o6").textContent = "Asking Privy to send 1 wei of MON to another address…";
+  const r = await api({ action: "escape", walletId: privy!.walletId });
+  $("o6").innerHTML = r.refusedByPrivy
+    ? `Privy refused to sign it, so nothing reached the chain. Its policy only allows pay() on your account. <span class="m">(${r.message})</span>`
+    : `<span class="e">Privy signed it. The policy isn't working.</span>`;
 });

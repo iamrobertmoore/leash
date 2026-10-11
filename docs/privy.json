@@ -1,0 +1,21 @@
+{
+ "account": "0x2Ee29642f90Ec4227DE07436891208905197fe7B",
+ "agent": "0xcfc7ef2B04fc56d01cda6DF586D69C5C1F50943F",
+ "policyId": "klrzd5oerybi8w4bhg0gorig",
+ "capUsd": 3,
+ "leash": "0x66853485911fe3c930456e4edb602be391a7d883065609374d3c56ba85f7f0ea",
+ "paid": {
+  "amountUsd": 1,
+  "hash": "0x07f8324648320dde2731a55bdfa98becbcc8d7ec100cf279961d434c5f06f087"
+ },
+ "overCap": {
+  "amountUsd": 4,
+  "hash": "0x30cc0ac27f13a506bc1c9009be5f98c5c7cf6585443c71ad03c9ac7a280240c3",
+  "reason": "OverCap"
+ },
+ "escape": {
+  "refusedByPrivy": true,
+  "message": "RPC request denied due to policy violation"
+ },
+ "at": "2026-10-11T18:13:24.596Z"
+}
