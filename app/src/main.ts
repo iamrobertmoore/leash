@@ -93,7 +93,7 @@ $("bBrief").onclick = () => busy($("bBrief") as HTMLButtonElement, $("oBrief"), 
   const { sealed, fingerprint } = await sealBrief(setup!.agent, ($("briefText") as HTMLTextAreaElement).value, savedCredentialId());
   $("oBrief").innerHTML = `Sealed (${(sealed.length - 2) / 2} bytes, key ${fingerprint}…). Signing to store it on the agent's ERC-8004 identity…`;
   const r = await setBrief(signer!, setup!, sealed);
-  $("oBrief").innerHTML = `Stored on ERC-8004 · ${tx(r.hash)}<br>No key stored anywhere. <a href="/brief.html?agent=${setup!.agent}" target="_blank" rel="noopener">Open it on another device ↗</a>`;
+  $("oBrief").innerHTML = `Stored on ERC-8004 · ${tx(r.hash)} · key ${fingerprint}…<br>No key stored anywhere. <a href="/brief.html?agent=${setup!.agent}" target="_blank" rel="noopener">Open it on another device ↗</a>`;
 });
 
 let bought = 0;
