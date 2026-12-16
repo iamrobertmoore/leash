@@ -3,7 +3,7 @@
 <h1 align="center">Leash</h1>
 <p align="center"><b>Spend limits for AI agents, set with your passkey and enforced on Monad.</b></p>
 <p align="center"><a href="https://github.com/iamrobertmoore/leash/actions/workflows/test.yml"><img src="https://github.com/iamrobertmoore/leash/actions/workflows/test.yml/badge.svg" alt="tests"></a> <img src="https://img.shields.io/badge/contract%20tests-42-8B90FF" alt="42 contract tests"> <img src="https://img.shields.io/badge/mutants%20caught-23%2F23-22C55E" alt="23 of 23 mutants caught"> <a href="https://www.npmjs.com/package/leash-monad"><img src="https://img.shields.io/npm/v/leash-monad?label=leash-monad" alt="npm leash-monad"></a> <a href="https://www.npmjs.com/package/leash-monad-mcp"><img src="https://img.shields.io/npm/v/leash-monad-mcp?label=leash-monad-mcp" alt="npm leash-monad-mcp"></a></p>
-<p align="center"><a href="https://leash-monad.vercel.app">Live site (Monad mainnet)</a> · <a href="sdk/README.md">SDK: <code>leash-monad</code></a> · <a href="mcp/README.md">MCP server</a> · <a href="#proof-on-mainnet">Mainnet proof</a> · <a href="#verify-it-in-five-minutes">Verify it</a> · <a href="JUDGES.md">For judges</a> · <a href="docs/SECURITY.md">Threats &amp; gas</a> · <a href="#how-monad-is-used">How Monad is used</a></p>
+<p align="center"><a href="https://leash-monad.vercel.app">Live site (Monad mainnet)</a> · <a href="sdk/README.md">SDK: <code>leash-monad</code></a> · <a href="mcp/README.md">MCP server</a> · <a href="#proof-on-mainnet">Mainnet proof</a> · <a href="#verify-it-in-five-minutes">Verify it</a> · <a href="TRY-IT.md">Try it in three minutes</a> · <a href="docs/SECURITY.md">Threats &amp; gas</a> · <a href="#how-monad-is-used">How Monad is used</a></p>
 
 ---
 
@@ -30,7 +30,7 @@ what it can still spend today, and whether this payment will go through. No API 
 
 Two agent keys, one passkey-owned account, real transactions on Monad mainnet. Every refusal is the contract reverting
 inside `LeashAccount.pay`, with its own error, not a server saying no. Recorded with [`scripts/proofs.ts`](scripts/proofs.ts)
-through the public site, exactly as a judge would.
+through the public site, exactly as any visitor would.
 
 | The agent tries to pay | Monad says | Transaction |
 |---|---|---|
@@ -48,7 +48,7 @@ and every agent its leash refuses, in Monad's ERC-8004 Reputation Registry (tag 
 | Agent #10327 paid $1 inside its leash and was served | `leash` / `paid` | [`0x9a77…8b6f`](https://monadvision.com/tx/0x9a7745237df478e54c3c4e55f044a6dd41470e52155c3eb48a01d945b5908b6f) |
 | After the hijack, the same agent asked again and the leash said no | `leash` / `over_cap` | [`0xfb01…3ab1`](https://monadvision.com/tx/0xfb014ee877d0363441de4267262feb57b6c743ff8d63b8fadd14274c26243ab1) |
 
-**Another Monad service already takes Leash payments.** During the hackathon [Kanmani](https://kanmani.xyz) built its
+**Another Monad service already takes Leash payments.** In October 2026 [Kanmani](https://kanmani.xyz) built its
 Sentinel API (ERC-8004 agent #10256, a pre-hire verdict on any Monad agent) to accept Leash payments, using only the
 public contracts and this README ([issue #1](https://github.com/iamrobertmoore/leash/issues/1)). A
 leashed Claude Desktop agent, on a $1/day leash that allows only that seller, paid it $0.01 USDC on mainnet through
@@ -112,7 +112,7 @@ Remove any one of these and either the mechanism disappears or a real attack ope
 - `mcp/`: `leash-monad-mcp`, the MCP server: `check_agent`, `my_budget`, `pay`, `fetch_paid`.
 - `indexer/`: the Envio HyperIndex indexer behind the track record and the live network view.
 - `server/privy.ts`: agent keys held by Privy server wallets, each with a policy that allows only `pay()` on its own account.
-- `app/` + `api/`: the live site and a relayer that pays gas so a judge needs nothing but a passkey.
+- `app/` + `api/`: the live site and a relayer that pays gas so a visitor needs nothing but a passkey.
 
 ## What makes Leash different
 
@@ -152,12 +152,12 @@ npx hardhat node & npx tsx mcp/test/e2e.ts   # MCP end to end on a local chain
 
 Deployed addresses are in [`deployments/`](deployments).
 
-## Built during Monad Metropolis
+## How it was built
 
-Everything here was written between 5 and 12 October 2026 for Monad Metropolis; there's no pre-existing code
+Everything here was written between 5 and 12 October 2026; there's no pre-existing code
 apart from the open-source libraries in `package.json` (Solady's WebAuthn and P256, OpenZeppelin, viem).
 
-Built with AI coding tools (Claude), as the hackathon rules allow. Every contract, number and claim in this
+Built with AI coding tools (Claude). Every contract, number and claim in this
 README was checked against a test or an on-chain transaction.
 
 MIT licence.
